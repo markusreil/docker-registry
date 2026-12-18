@@ -1,7 +1,7 @@
 # Docker Registry + Joxit UI
 
 Private Docker image registry (`registry:2`) with the Joxit web UI, served
-behind the shared nginx reverse proxy. No host ports are published; all
+behind the shared Caddy reverse proxy. No host ports are published; all
 traffic flows through the proxy network.
 
 ## Architecture
@@ -13,11 +13,11 @@ traffic flows through the proxy network.
 - No custom builds: both services use 3rd-party upstream images as-is, so
   there are no per-service build directories, Dockerfiles, or entrypoints.
   Upstream images manage their own users; no PUID/PGID handling applies.
-- TLS: each service declares the full downstream proxy contract
-  (`VIRTUAL_HOST`, `VIRTUAL_PORT`, `ACME_HOST`, `GEN_SELF_SIGNED_CERT`).
-  Self-signed cert generation defaults to `true` in this deployment
-  (LAN/self-signed variant); override to `false` in `.env` for an
-  internet-facing deployment using real ACME certificates.
+- Ingress: each service opts in through `caddy.*` labels
+  (`caddy`, `caddy.tls`, `caddy.reverse_proxy`). TLS defaults to Caddy's
+  internal CA for the LAN variant; set `REGISTRY_CADDY_TLS` /
+  `REGISTRY_UI_CADDY_TLS` to empty in `.env` for an internet-facing
+  deployment using real ACME certificates.
 
 ## Quickstart
 
@@ -32,7 +32,8 @@ docker compose ps
 
 ## Operational notes
 
-- Start the proxy cluster before this stack (external `web-proxy` network).
+- Start the Caddy proxy cluster before this stack (external `web-proxy`
+  network).
 - Registry data persists in the `registry-data` named volume (local driver by
   default). For NFS-backed storage, set
   `COMPOSE_FILE=docker-compose.yml:docker-compose.nfs.yml` in `.env` and
@@ -47,11 +48,9 @@ docker compose ps
 - Image deletion from the UI additionally requires `REGISTRY_STORAGE_DELETE_ENABLED=true`
   on the registry; this stack leaves deletes at the UI toggle only.
 
-- Large pushes go through the proxy, whose global `client_max_body_size`
-  would reject big layers with 413. The `registry` service sets the
-  per-service `NGINX_MAX_BODY_SIZE=0` (unlimited, via
-  `REGISTRY_NGINX_MAX_BODY_SIZE`); the proxy renders it as a per-vhost
-  override, so the global default still applies everywhere else.
+- Large pushes go through the proxy. Caddy does not impose a default
+  request body limit, so no per-service override is needed; if a limit is
+  wanted later it can be set with a `caddy.request_body` label.
 
 ## Garbage collection
 

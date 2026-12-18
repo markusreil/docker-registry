@@ -18,9 +18,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Migrated ingress from nginx-proxy to Caddy: replaced `VIRTUAL_HOST` /
+  `VIRTUAL_PORT` / `ACME_HOST` / `GEN_SELF_SIGNED_CERT` /
+  `NGINX_MAX_BODY_SIZE` with `caddy`, `caddy.tls`, and
+  `caddy.reverse_proxy` labels; renamed `NGINX_PROXY_NETWORK` to
+  `WEB_PROXY_NETWORK`.
+- Pinned `registry` to 2.8.3 and `joxit/docker-registry-ui` to 2.6.0;
+  added `x-defaults`, bounded logging, and healthchecks.
+
 ### Deprecated
 
 ### Removed
+
+- Removed nginx-proxy-specific environment variables and the per-service
+  `NGINX_MAX_BODY_SIZE=0` override (Caddy has no default body limit).
 
 ### Fixed
 

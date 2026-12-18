@@ -9,13 +9,13 @@ Project rules for agents working in this repo. See README.md for overview.
 - Every required var uses `${VAR:?...}` fail-fast interpolation; optional
   vars use `${VAR:-default}` explicitly and are documented as optional.
 - No `container_name:`, no host `ports:` — services attach to the shared
-  external proxy network (`NGINX_PROXY_NETWORK`, default `web-proxy`) and
-  advertise via `expose:` + `VIRTUAL_HOST` / `VIRTUAL_PORT` (+ TLS opt-ins).
-- Proxied services declare the complete downstream contract: `VIRTUAL_HOST`
-  always, `VIRTUAL_PORT` where defaults do not fit, `NGINX_MAX_BODY_SIZE`
-  where uploads need more than the default (here the registry sets it
-  unlimited via `REGISTRY_NGINX_MAX_BODY_SIZE`), and for HTTPS `ACME_HOST`
-  plus `GEN_SELF_SIGNED_CERT` wired from `.env` (here defaulting to `true`).
+  external proxy network (`WEB_PROXY_NETWORK`, default `web-proxy`) and
+  advertise via `caddy.*` labels.
+- Proxied services declare the complete downstream contract through
+  `caddy.*` labels: `caddy` (site address) always, `caddy.reverse_proxy`
+  where the upstream port is not the default, and `caddy.tls` for the TLS
+  mode (here defaulting to Caddy's internal CA for the LAN variant, wired
+  from `.env` via `REGISTRY_CADDY_TLS` / `REGISTRY_UI_CADDY_TLS`).
   Never hardcode variant-specific TLS config.
 - Hostnames come from `x-hosts` anchors derived from `BASE_DOMAIN` (default
   `localhost`: always resolves, ideal for local testing); never
