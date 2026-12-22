@@ -1,1 +1,7 @@
 .env
+backups/
+*.log
+.idea/
+.vscode/
+test/out/
+test/.venv/

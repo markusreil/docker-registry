@@ -1,28 +1,32 @@
 # Docker Registry + Joxit UI
 
-Private Docker image registry (`registry:2`) with the Joxit web UI, served
-behind the shared Caddy reverse proxy. No host ports are published; all
-traffic flows through the proxy network.
+Private Docker image registry (upstream `registry` image, pinned via
+`REGISTRY_VERSION`) with the Joxit web UI, served behind the shared Caddy
+reverse proxy. No host ports are published; all traffic flows through the
+proxy network.
 
 ## Architecture
 
-- `registry` — upstream `registry:2` image, storage on the `registry-data`
-  named volume, exposed on container port 5000.
-- `registry-ui` — upstream `joxit/docker-registry-ui` image (stateless),
-  pointed at `https://registry.<BASE_DOMAIN>`, exposed on container port 80.
+- `registry` — upstream `registry` image, pinned via `REGISTRY_VERSION`
+  (default 2.8.3), storage on the `registry-data` named volume, exposed on
+  container port 5000.
+- `registry-ui` — upstream `joxit/docker-registry-ui` image (stateless,
+  pinned via `REGISTRY_UI_VERSION`, default 2.6.0), with `PULL_URL=https://registry.<BASE_DOMAIN>`,
+  exposed on container port 80.
 - No custom builds: both services use 3rd-party upstream images as-is, so
   there are no per-service build directories, Dockerfiles, or entrypoints.
   Upstream images manage their own users; no PUID/PGID handling applies.
 - Ingress: each service opts in through `caddy.*` labels
   (`caddy`, `caddy.tls`, `caddy.reverse_proxy`). TLS defaults to Caddy's
-  internal CA for the LAN variant; set `REGISTRY_CADDY_TLS` /
-  `REGISTRY_UI_CADDY_TLS` to empty in `.env` for an internet-facing
-  deployment using real ACME certificates.
+  internal CA for the LAN variant. For an internet-facing deployment with
+  real ACME certificates, uncomment `REGISTRY_CADDY_TLS` /
+  `REGISTRY_UI_CADDY_TLS` in `.env` and set them to an empty value.
 
 ## Quickstart
 
 ```sh
 cp env.example .env
+chmod 600 .env
 # edit .env accordingly before starting the cluster
 # (make sure the proxy cluster is up first so the web-proxy network exists)
 docker compose config
@@ -45,8 +49,10 @@ docker compose ps
   needed. `PULL_URL` only controls the hostname shown in `docker pull`
   commands. `BASE_DOMAIN` defaults to `localhost`, which always resolves
   and needs no DNS setup for local testing.
-- Image deletion from the UI additionally requires `REGISTRY_STORAGE_DELETE_ENABLED=true`
-  on the registry; this stack leaves deletes at the UI toggle only.
+- Deleting images from the UI requires both toggles to be enabled:
+  `REGISTRY_UI_DELETE_IMAGES=true` (UI) and
+  `REGISTRY_STORAGE_DELETE_ENABLED=true` (registry). Both default to
+  `false`; the `.env` keys are commented out in `env.example`.
 
 - Large pushes go through the proxy. Caddy does not impose a default
   request body limit, so no per-service override is needed; if a limit is

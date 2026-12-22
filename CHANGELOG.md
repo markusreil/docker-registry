@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Commented optional env vars (`WEB_PROXY_NETWORK`, `NFS_DEVICE`, `NFS_OPTS`) in `env.example` per §6; expanded `.gitignore`; set `.env` mode to 600.
+- Updated `README.md` for pinned image tags, the `chmod 600 .env` step, ACME TLS
+  instructions, and the dual delete-toggle requirements.
 - Migrated ingress from nginx-proxy to Caddy: replaced `VIRTUAL_HOST` /
   `VIRTUAL_PORT` / `ACME_HOST` / `GEN_SELF_SIGNED_CERT` /
   `NGINX_MAX_BODY_SIZE` with `caddy`, `caddy.tls`, and
